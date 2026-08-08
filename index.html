@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8K Video Tool</title>
+<style>
+  :root{
+    --bg:#dbe8e4;
+    --panel:#e3eeeb;
+    --panel2:#dbe8e4;
+    --accent:#0f9d78;
+    --accent2:#0b7d63;
+    --accent3:#0f9d78;
+    --text:#0e3b30;
+    --muted:#5c7a72;
+    --danger:#e0475a;
+    --border:rgba(15,157,120,0.25);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:linear-gradient(160deg, #e6f0ed 0%, #d7e5e1 50%, #cfe0db 100%);
+    background-attachment:fixed;
+    color:var(--text);
+    min-height:100vh;
+    position:relative;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background-image:none;
+    pointer-events:none;
+    z-index:0;
+  }
+  header, .tabs, main{position:relative; z-index:1;}
+  header{
+    padding:28px 24px 16px;
+    text-align:center;
+  }
+  header h1{
+    margin:0 0 6px;
+    font-size:1.9rem;
+    font-weight:800;
+    letter-spacing:1px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:none;
+  }
+  header p{margin:0;color:var(--muted);font-size:.9rem;}
+
+  .tabs{
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    padding:0 16px 20px;
+    flex-wrap:wrap;
+  }
+  .tab-btn{
+    background:#e3eeeb;
+    backdrop-filter:none;
+    border:1px solid rgba(255,255,255,0.6);
+    color:var(--muted);
+    padding:10px 18px;
+    border-radius:999px;
+    cursor:pointer;
+    font-size:.9rem;
+    transition:.25s;
+    box-shadow:6px 6px 12px rgba(163,184,177,0.5), -6px -6px 12px rgba(255,255,255,0.8);
+  }
+  .tab-btn:hover{
+    color:var(--text);
+    box-shadow:4px 4px 8px rgba(163,184,177,0.5), -4px -4px 8px rgba(255,255,255,0.8);
+  }
+  .tab-btn.active{
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    color:#eafff8;
+    font-weight:700;
+    border-color:transparent;
+    box-shadow:inset 3px 3px 6px rgba(0,0,0,0.15), inset -3px -3px 6px rgba(255,255,255,0.15);
+  }
+
+  main{
+    max-width:920px;
+    margin:0 auto;
+    padding:0 16px 60px;
+  }
+  .panel{
+    display:none;
+    background:#e3eeeb;
+    backdrop-filter:none;
+    border:none;
+    border-radius:20px;
+    padding:22px;
+    animation:fade .25s ease;
+    box-shadow:9px 9px 18px rgba(163,184,177,0.55), -9px -9px 18px rgba(255,255,255,0.85);
+  }
+  .panel.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  h2{margin-top:0;font-size:1.15rem;color:var(--accent);}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+  label{font-size:.85rem;color:var(--muted);}
+
+  input[type=file], select, input[type=number]{
+    background:#e3eeeb;
+    border:none;
+    color:var(--text);
+    padding:8px 10px;
+    border-radius:8px;
+    font-size:.85rem;
+    box-shadow:inset 3px 3px 6px rgba(163,184,177,0.5), inset -3px -3px 6px rgba(255,255,255,0.8);
+  }
+  input[type=file]:focus, select:focus, input[type=number]:focus{
+    outline:none;
+    box-shadow:inset 3px 3px 6px rgba(163,184,177,0.6), inset -3px -3px 6px rgba(255,255,255,0.9);
+  }
+  button{
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    color:#eafff8;
+    border:none;
+    padding:10px 18px;
+    border-radius:8px;
+    font-weight:700;
+    cursor:pointer;
+    font-size:.85rem;
+    transition:.2s;
+    box-shadow:4px 4px 10px rgba(15,157,120,0.35);
+  }
+  button:hover{filter:brightness(1.08);}
+  button:disabled{opacity:.35;cursor:not-allowed; box-shadow:none;}
+  button.secondary{
+    background:#e3eeeb;
+    color:var(--text);
+    border:none;
+    box-shadow:4px 4px 8px rgba(163,184,177,0.5), -4px -4px 8px rgba(255,255,255,0.8);
+  }
+  button.danger{background:linear-gradient(90deg,var(--danger),#ff8a5c);color:#3a0009; box-shadow:4px 4px 10px rgba(224,71,90,0.35);}
+
+  video{
+    width:100%;
+    max-height:480px;
+    border-radius:14px;
+    background:#000;
+    display:block;
+    border:none;
+    box-shadow:6px 6px 14px rgba(163,184,177,0.55), -6px -6px 14px rgba(255,255,255,0.8);
+  }
+  canvas{display:none;}
+
+  .status{
+    font-size:.8rem;
+    color:var(--muted);
+    margin-top:8px;
+    min-height:18px;
+  }
+  .status.ok{color:var(--accent);}
+  .status.err{color:var(--danger);}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr;}}
+
+  .note{
+    background:#e3eeeb;
+    border:none;
+    border-radius:12px;
+    padding:12px 14px;
+    font-size:.8rem;
+    color:var(--muted);
+    line-height:1.5;
+    margin-top:14px;
+    box-shadow:inset 3px 3px 6px rgba(163,184,177,0.4), inset -3px -3px 6px rgba(255,255,255,0.7);
+  }
+  a.dl{
+    color:var(--accent2);
+    text-decoration:none;
+    font-weight:700;
+    text-shadow:none;
+  }
+  .badge{
+    display:inline-block;
+    background:#e3eeeb;
+    border:none;
+    padding:3px 10px;
+    border-radius:999px;
+    font-size:.72rem;
+    color:var(--muted);
+    margin-left:6px;
+    box-shadow:2px 2px 5px rgba(163,184,177,0.5), -2px -2px 5px rgba(255,255,255,0.8);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>8K Video Tool</h1>
+  <p>Play • Real-time Record • Edit — sab ek jagah</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="play">▶ Play / Stream</button>
+  <button class="tab-btn" data-tab="record">⏺ Real-time Record</button>
+  <button class="tab-btn" data-tab="edit">✂ Edit / Convert</button>
+</div>
+
+<main>
+
+  <!-- PLAY TAB -->
+  <section class="panel active" id="panel-play">
+    <h2>Video Play / Stream <span class="badge">up to 8K</span></h2>
+    <div class="row">
+      <input type="file" id="playFile" accept="video/*">
+      <button class="secondary" id="fullscreenBtn">Fullscreen</button>
+    </div>
+    <video id="playVideo" controls></video>
+    <div class="status" id="playStatus">Koi file uthayein — video is player mein uski asal resolution (4K/8K tak) mein chalegi, browser aur device ki capability ke mutabiq.</div>
+    <div class="note">
+      Note: "8K" playback ka daaromadar aapke device (screen + GPU) aur browser par hai. Ye player khud kisi resolution ko downscale nahi karta — jo file dein wo original quality mein play hogi.
+    </div>
+  </section>
+
+  <!-- RECORD TAB -->
+  <section class="panel" id="panel-record">
+    <h2>Real-time Camera Recording</h2>
+    <div class="row">
+      <label>Resolution:</label>
+      <select id="resSelect">
+        <option value="7680x4320">8K (7680x4320)</option>
+        <option value="3840x2160" selected>4K (3840x2160)</option>
+        <option value="1920x1080">Full HD (1920x1080)</option>
+      </select>
+      <button id="startCamBtn">Camera Shuru Karein</button>
+      <button id="recBtn" disabled>⏺ Record</button>
+      <button id="stopRecBtn" class="danger" disabled>■ Stop</button>
+    </div>
+    <video id="recPreview" autoplay muted playsinline></video>
+    <div class="status" id="recStatus">Camera shuru karne ke baad recording available hogi. Asal resolution aapke camera hardware par depend karti hai — zyada tar webcams 8K support nahi karti, tool automatically qareeb tareen supported resolution use karega.</div>
+    <div id="recDownload"></div>
+  </section>
+
+  <!-- EDIT TAB -->
+  <section class="panel" id="panel-edit">
+    <h2>Edit: Trim / Resize / Convert</h2>
+    <div class="row">
+      <input type="file" id="editFile" accept="video/*">
+    </div>
+    <video id="editVideo" controls></video>
+    <div class="grid2" style="margin-top:14px;">
+      <div>
+        <label>Trim Start (sec)</label><br>
+        <input type="number" id="trimStart" value="0" min="0" style="width:100%">
+      </div>
+      <div>
+        <label>Trim End (sec)</label><br>
+        <input type="number" id="trimEnd" value="0" min="0" style="width:100%">
+      </div>
+      <div>
+        <label>Output Width</label><br>
+        <input type="number" id="outWidth" placeholder="e.g. 1920" style="width:100%">
+      </div>
+      <div>
+        <label>Output Height</label><br>
+        <input type="number" id="outHeight" placeholder="e.g. 1080" style="width:100%">
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px;">
+      <button id="processBtn">Process & Export</button>
+    </div>
+    <canvas id="editCanvas"></canvas>
+    <div class="status" id="editStatus">Video uthayein, phir trim range aur (chahen to) naya width/height set karke Export dabayein.</div>
+    <div id="editDownload"></div>
+    <div class="note">
+      Export WebM format mein hota hai (browser-native re-encoding). Bade/8K files process karne mein wait time lag sakta hai — tab band na karein jab tak "Export mukammal" na dikhe.
+    </div>
+  </section>
+
+</main>
+
+<footer style="text-align:center; padding:18px 16px 30px; position:relative; z-index:1;">
+  <span style="font-size:.78rem; letter-spacing:1px; color:var(--muted); font-weight:600;">
+    POWERED BY <span style="background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent;">MR ALONE</span>
+  </span>
+</footer>
+
+<script>
+// ---------- Tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- PLAY ----------
+const playFile = document.getElementById('playFile');
+const playVideo = document.getElementById('playVideo');
+const playStatus = document.getElementById('playStatus');
+playFile.addEventListener('change', e=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const url = URL.createObjectURL(f);
+  playVideo.src = url;
+  playVideo.onloadedmetadata = ()=>{
+    playStatus.textContent = `Loaded: ${f.name} — ${playVideo.videoWidth}x${playVideo.videoHeight}`;
+    playStatus.className = 'status ok';
+  };
+  playVideo.onerror = ()=>{
+    playStatus.textContent = 'Ye file play nahi ho saki — format check karein.';
+    playStatus.className = 'status err';
+  };
+});
+document.getElementById('fullscreenBtn').addEventListener('click',()=>{
+  if(playVideo.requestFullscreen) playVideo.requestFullscreen();
+});
+
+// ---------- RECORD ----------
+let camStream = null, mediaRecorder = null, recChunks = [];
+const recPreview = document.getElementById('recPreview');
+const recStatus = document.getElementById('recStatus');
+const startCamBtn = document.getElementById('startCamBtn');
+const recBtn = document.getElementById('recBtn');
+const stopRecBtn = document.getElementById('stopRecBtn');
+const recDownload = document.getElementById('recDownload');
+
+startCamBtn.addEventListener('click', async ()=>{
+  const [w,h] = document.getElementById('resSelect').value.split('x').map(Number);
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video:{ width:{ideal:w}, height:{ideal:h} },
+      audio:true
+    });
+    recPreview.srcObject = camStream;
+    const track = camStream.getVideoTracks()[0];
+    const settings = track.getSettings();
+    recStatus.textContent = `Camera live — actual resolution: ${settings.width}x${settings.height}`;
+    recStatus.className = 'status ok';
+    recBtn.disabled = false;
+  }catch(err){
+    recStatus.textContent = 'Camera access nahi mila: ' + err.message;
+    recStatus.className = 'status err';
+  }
+});
+
+recBtn.addEventListener('click', ()=>{
+  if(!camStream) return;
+  recChunks = [];
+  let mimeType = 'video/webm;codecs=vp9';
+  if(!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+  mediaRecorder = new MediaRecorder(camStream, {mimeType});
+  mediaRecorder.ondataavailable = e=>{ if(e.data.size>0) recChunks.push(e.data); };
+  mediaRecorder.onstop = ()=>{
+    const blob = new Blob(recChunks, {type:'video/webm'});
+    const url = URL.createObjectURL(blob);
+    recDownload.innerHTML = `<a class="dl" href="${url}" download="recording.webm">⬇ Recording Download Karein (.webm)</a>`;
+    recStatus.textContent = 'Recording mukammal.';
+    recStatus.className = 'status ok';
+  };
+  mediaRecorder.start();
+  recStatus.textContent = '⏺ Recording jaari hai...';
+  recStatus.className = 'status ok';
+  recBtn.disabled = true;
+  stopRecBtn.disabled = false;
+});
+
+stopRecBtn.addEventListener('click', ()=>{
+  if(mediaRecorder && mediaRecorder.state !== 'inactive'){
+    mediaRecorder.stop();
+  }
+  recBtn.disabled = false;
+  stopRecBtn.disabled = true;
+});
+
+// ---------- EDIT ----------
+const editFile = document.getElementById('editFile');
+const editVideo = document.getElementById('editVideo');
+const editCanvas = document.getElementById('editCanvas');
+const editStatus = document.getElementById('editStatus');
+const editDownload = document.getElementById('editDownload');
+const trimStart = document.getElementById('trimStart');
+const trimEnd = document.getElementById('trimEnd');
+const outWidth = document.getElementById('outWidth');
+const outHeight = document.getElementById('outHeight');
+const processBtn = document.getElementById('processBtn');
+
+editFile.addEventListener('change', e=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  editVideo.src = URL.createObjectURL(f);
+  editVideo.onloadedmetadata = ()=>{
+    trimEnd.value = editVideo.duration.toFixed(1);
+    outWidth.placeholder = editVideo.videoWidth;
+    outHeight.placeholder = editVideo.videoHeight;
+    editStatus.textContent = `Loaded: ${f.name} — ${editVideo.videoWidth}x${editVideo.videoHeight}, ${editVideo.duration.toFixed(1)}s`;
+    editStatus.className = 'status ok';
+  };
+});
+
+processBtn.addEventListener('click', async ()=>{
+  if(!editVideo.src){
+    editStatus.textContent = 'Pehle video file uthayein.';
+    editStatus.className = 'status err';
+    return;
+  }
+  const start = parseFloat(trimStart.value)||0;
+  const end = parseFloat(trimEnd.value)||editVideo.duration;
+  if(end<=start){
+    editStatus.textContent = 'Trim End, Trim Start se bada hona chahiye.';
+    editStatus.className = 'status err';
+    return;
+  }
+  const w = parseInt(outWidth.value) || editVideo.videoWidth;
+  const h = parseInt(outHeight.value) || editVideo.videoHeight;
+
+  editCanvas.width = w;
+  editCanvas.height = h;
+  const ctx = editCanvas.getContext('2d');
+
+  processBtn.disabled = true;
+  editStatus.textContent = 'Processing shuru... (video seek ho raha hai)';
+  editStatus.className = 'status';
+  editDownload.innerHTML = '';
+
+  const stream = editCanvas.captureStream(30);
+  // include audio if available
+  try{
+    const audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const src = audioCtx.createMediaElementSource(editVideo);
+    const dest = audioCtx.createMediaStreamDestination();
+    src.connect(dest);
+    src.connect(audioCtx.destination);
+    dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  }catch(err){ /* audio optional */ }
+
+  let mimeType = 'video/webm;codecs=vp9';
+  if(!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+  const recorder = new MediaRecorder(stream, {mimeType});
+  const chunks = [];
+  recorder.ondataavailable = e=>{ if(e.data.size>0) chunks.push(e.data); };
+  recorder.onstop = ()=>{
+    const blob = new Blob(chunks, {type:'video/webm'});
+    const url = URL.createObjectURL(blob);
+    editDownload.innerHTML = `<a class="dl" href="${url}" download="edited.webm">⬇ Edited Video Download Karein (.webm)</a>`;
+    editStatus.textContent = 'Export mukammal!';
+    editStatus.className = 'status ok';
+    processBtn.disabled = false;
+  };
+
+  editVideo.pause();
+  editVideo.currentTime = start;
+
+  const drawLoop = ()=>{
+    if(editVideo.currentTime >= end){
+      editVideo.pause();
+      recorder.stop();
+      return;
+    }
+    ctx.drawImage(editVideo, 0, 0, w, h);
+    requestAnimationFrame(drawLoop);
+  };
+
+  editVideo.onseeked = ()=>{
+    recorder.start();
+    editVideo.play();
+    editStatus.textContent = 'Recording frames... (' + Math.round(end-start) + 's clip)';
+    requestAnimationFrame(drawLoop);
+    editVideo.onseeked = null;
+  };
+});
+</script>
+
+</body>
+</html>
